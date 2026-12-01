@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Verlanglijstjes</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F1F4F1;--card:#FFFFFF;--ink:#16201A;--muted:#5A675F;--line:#D2DAD4;
+  --pine:#1D4B38;--on-pine:#FFFFFF;--seal:#B4302A;--on-seal:#FFFFFF;--soft:#E4ECE6;--warn-bg:#FBEDEC;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#101613;--card:#18201C;--ink:#E6ECE8;--muted:#98A69E;--line:#2A3630;
+  --pine:#2E6B51;--on-pine:#F2F7F4;--seal:#E2675C;--on-seal:#1B0E0C;--soft:#1F2A24;--warn-bg:#3A1F1C;
+  color-scheme:dark;}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header{padding:36px 0 18px}
+h1{font-size:clamp(2.1rem,7vw,3.4rem);line-height:1.02;font-weight:800;letter-spacing:-.025em;margin:0 0 8px}
+h2{font-size:1.35rem;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0;max-width:60ch}
+a{color:inherit}
+.back{display:inline-block;margin-bottom:14px;color:var(--muted);text-decoration:none;font-weight:600}
+.back:hover{color:var(--ink)}
+main{padding:8px 0 80px}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;list-style:none;padding:0;margin:0}
+.people a{display:flex;flex-direction:column;gap:2px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-decoration:none;min-height:86px}
+.people a:hover{border-color:var(--pine)}
+.people .n{font-weight:800;font-size:1.15rem}
+.people .c{color:var(--muted);font-size:.92rem}
+.people a.me{border-color:var(--seal)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+.mine{border-color:var(--seal)}
+label{display:block;margin:12px 0;font-weight:600;font-size:.95rem}
+input,textarea{display:block;width:100%;margin-top:6px;font:inherit;font-weight:400;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+.btn{font:inherit;font-weight:600;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;padding:10px 16px;border:1px solid var(--pine);background:var(--pine);color:var(--on-pine);cursor:pointer;min-height:44px;text-decoration:none}
+.btn.primary{background:var(--seal);border-color:var(--seal);color:var(--on-seal)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.small{min-height:34px;padding:5px 11px;font-size:.9rem}
+.btn:disabled{opacity:.6;cursor:progress}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;list-style:none;padding:0;margin:0}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.thumb{aspect-ratio:4/3;background:#fff;display:grid;place-items:center;overflow:hidden;border-bottom:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.thumb.none{background:var(--soft);font-size:2.6rem}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.title{font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.title a{text-decoration:none}.title a:hover{text-decoration:underline}
+.host{color:var(--muted);font-size:.85rem}
+.note{font-size:.95rem;overflow-wrap:anywhere}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.empty{color:var(--muted);padding:10px 0}
+.error{background:var(--warn-bg);color:var(--seal);font-weight:600;border-radius:10px;padding:10px 12px}
+.muted{color:var(--muted)}
+.loading{color:var(--muted);padding:20px 0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;background:var(--pine);color:var(--on-pine);padding:10px 16px;border-radius:10px;max-width:calc(100% - 40px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap"><p class="loading">Laden…</p></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+/* Plak hier het adres van de Apps Script-webapp (eindigt op /exec). */
+const API_URL = 'PLAK_HIER_DE_WEB_APP_URL';
+const SITE_TITLE = 'Verlanglijstjes';
+
+const params = new URLSearchParams(location.search);
+const P = params.get('p') || '';
+let K = params.get('k') || '';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https:\/\//i.test(String(u || '')) ? String(u) : '';
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),3500)}
+function mine(){try{return JSON.parse(localStorage.getItem('vl-mine')||'null')}catch(e){return null}}
+function setMine(v){try{localStorage.setItem('vl-mine',JSON.stringify(v))}catch(e){}}
+
+async function api(method, data){
+  let res;
+  if (method === 'GET') res = await fetch(API_URL + '?' + new URLSearchParams(data));
+  else res = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data)});
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'onbekende fout');
+  return j;
+}
+
+const state = {person:null, items:[], canEdit:false, busy:false, err:''};
+
+/* ---------- Overzicht ---------- */
+async function home(){
+  document.title = SITE_TITLE;
+  const m = mine();
+  const app = $('#app');
+  app.innerHTML = `<header class="wrap"><h1>${esc(SITE_TITLE)}</h1><p class="sub">Kies een naam om het verlanglijstje te bekijken.</p></header><main class="wrap"><p class="loading">Laden…</p></main>`;
+  try{
+    const {people} = await api('GET',{action:'people'});
+    $('main').innerHTML = `<ul class="people">${people.map(p=>{
+      const isMe = m && m.p === p.slug;
+      const href = '?p=' + encodeURIComponent(p.slug) + (isMe ? '&k=' + encodeURIComponent(m.k) : '');
+      return `<li><a class="${isMe?'me':''}" href="${esc(href)}"><span class="n">${esc(p.name)}</span><span class="c">${isMe?'Jouw lijstje, ':''}${p.count} ${p.count===1?'wens':'wensen'}</span></a></li>`;
+    }).join('')}</ul>`;
+  }catch(e){ $('main').innerHTML = `<p class="error">Laden mislukt: ${esc(e.message)}</p>`; }
+}
+
+/* ---------- Persoonlijke pagina ---------- */
+async function personPage(){
+  $('#app').innerHTML = `<div class="wrap"><p class="loading">Laden…</p></div>`;
+  try{
+    const r = await api('GET',{action:'list', p:P});
+    state.person = r.person; state.items = r.items;
+    if (K){
+      try{ await api('POST',{action:'check', p:P, k:K}); state.canEdit = true; setMine({p:P,k:K}); }
+      catch(e){ state.canEdit = false; state.err = 'Deze bewerklink is niet geldig. Je kunt het lijstje enkel bekijken.'; }
+    }
+    renderPerson();
+  }catch(e){
+    $('#app').innerHTML = `<div class="wrap"><header><a class="back" href="./">← Alle lijstjes</a><h1>Niet gevonden</h1></header><p class="error">${esc(e.message)}</p></div>`;
+  }
+}
+function renderPerson(){
+  const p = state.person;
+  document.title = p.name + ' – ' + SITE_TITLE;
+  const items = state.items.slice().reverse();
+  const cards = items.map(it=>{
+    const url = safeUrl(it.url), img = safeUrl(it.image);
+    const thumb = img
+      ? `<div class="thumb"><img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="var t=this.parentNode;t.className='thumb none';t.textContent='🎁'"></div>`
+      : `<div class="thumb none" aria-hidden="true">🎁</div>`;
+    const title = url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(it.title || host(url))}</a>` : esc(it.title);
+    const tools = state.canEdit ? `<div class="tools"><button class="btn small ghost" data-act="edit" data-id="${esc(it.id)}">Aanpassen</button><button class="btn small ghost" data-act="del" data-id="${esc(it.id)}">Verwijderen</button></div>` : '';
+    return `<li class="item">${thumb}<div class="body"><span class="title">${title}</span>${url?`<span class="host">${esc(host(url))}</span>`:''}${it.note?`<span class="note">${esc(it.note)}</span>`:''}${tools}</div></li>`;
+  }).join('');
+  const form = state.canEdit ? `<section class="panel mine"><h2>Wens toevoegen</h2>
+      <p class="muted">Dit is jouw lijstje. Bewaar deze link: wie hem heeft, kan je lijstje aanpassen.</p>
+      <label>Link naar het product<input id="fUrl" type="url" inputmode="url" placeholder="https://…"></label>
+      <label>Omschrijving of opmerking <span class="muted">(optioneel; verplicht zonder link)</span><input id="fNote" maxlength="500" placeholder="Bv. maat M, kleur blauw"></label>
+      <button class="btn primary" data-act="add" ${state.busy?'disabled':''}>${state.busy?'Toevoegen…':'Toevoegen'}</button></section>` : '';
+  $('#app').innerHTML = `<div class="wrap"><header><a class="back" href="./">← Alle lijstjes</a><h1>${esc(p.name)}</h1>
+      <p class="sub">${state.items.length} ${state.items.length===1?'wens':'wensen'}</p></header>
+    <main>${state.err?`<p class="error">${esc(state.err)}</p>`:''}${form}
+      ${cards?`<ul class="grid">${cards}</ul>`:`<p class="empty">${state.canEdit?'Je lijstje is nog leeg.':'Dit lijstje is nog leeg.'}</p>`}</main></div>`;
+}
+
+const ACTS = {
+  async add(){
+    const url = $('#fUrl').value.trim(), note = $('#fNote').value.trim();
+    if (!url && !note) return toast('Vul een link of omschrijving in.');
+    if (url && !/^https?:\/\//i.test(url)) return toast('Een link begint met https://');
+    state.busy = true; state.err=''; renderPerson();
+    try{
+      const r = await api('POST',{action:'add', p:P, k:K, url, note, title: url ? '' : note, ...(url?{}:{note:''})});
+      state.items.push(r.item); toast(r.item.image ? 'Toegevoegd.' : 'Toegevoegd, maar zonder afbeelding. Via ‘Aanpassen’ kun je er een toevoegen.');
+    }catch(e){ state.err = 'Toevoegen mislukt: ' + e.message; }
+    state.busy = false; renderPerson();
+  },
+  async del(el){
+    const id = el.dataset.id;
+    el.disabled = true;
+    try{ await api('POST',{action:'delete', p:P, k:K, id}); state.items = state.items.filter(i=>i.id!==id); toast('Verwijderd.'); }
+    catch(e){ state.err = 'Verwijderen mislukt: ' + e.message; }
+    renderPerson();
+  },
+  edit(el){
+    const it = state.items.find(i=>i.id===el.dataset.id); if(!it) return;
+    const body = el.closest('.body');
+    body.innerHTML = `<label>Titel<input data-f="title" value="${esc(it.title)}" maxlength="200"></label>
+      <label>Afbeeldingslink<input data-f="image" type="url" value="${esc(it.image)}" placeholder="https://…/foto.jpg"></label>
+      <label>Opmerking<input data-f="note" value="${esc(it.note)}" maxlength="500"></label>
+      <div class="tools"><button class="btn small" data-act="saveEdit" data-id="${esc(it.id)}">Bewaren</button><button class="btn small ghost" data-act="cancel">Annuleren</button></div>`;
+  },
+  async saveEdit(el){
+    const body = el.closest('.body'); const v = f => body.querySelector('[data-f="'+f+'"]').value.trim();
+    el.disabled = true;
+    try{ const r = await api('POST',{action:'update', p:P, k:K, id:el.dataset.id, title:v('title'), image:v('image'), note:v('note')});
+      state.items = state.items.map(i=>i.id===r.item.id?r.item:i); toast('Bewaard.'); }
+    catch(e){ state.err = 'Bewaren mislukt: ' + e.message; }
+    renderPerson();
+  },
+  cancel(){ renderPerson(); }
+};
+document.addEventListener('click', e=>{ const el = e.target.closest('[data-act]'); if (el && ACTS[el.dataset.act]) ACTS[el.dataset.act](el); });
+document.addEventListener('keydown', e=>{ if (e.key==='Enter' && (e.target.id==='fUrl'||e.target.id==='fNote')) { e.preventDefault(); ACTS.add(); } });
+
+if (API_URL.indexOf('https://') !== 0) $('#app').innerHTML = '<div class="wrap"><p class="error">Vul API_URL in bovenaan index.html.</p></div>';
+else if (P) personPage(); else home();
+</script>
+</body>
+</html>
