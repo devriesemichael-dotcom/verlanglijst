@@ -57,6 +57,12 @@ input,textarea{display:block;width:100%;margin-top:6px;font:inherit;font-weight:
 .title a{text-decoration:none}.title a:hover{text-decoration:underline}
 .host{color:var(--muted);font-size:.85rem}
 .price{font-weight:800;color:var(--seal)}
+.eurwrap{position:relative;display:block;margin-top:6px}
+.eurwrap .eur{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-weight:700;pointer-events:none}
+.eurwrap input{padding-left:30px!important;margin-top:0!important}
+.ver{padding:18px 0 28px;color:var(--muted);font-size:.85rem}
+.ver summary{cursor:pointer}
+.ver ul{margin:8px 0 0;padding-left:18px}
 .note{font-size:.95rem;overflow-wrap:anywhere}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
 .empty{color:var(--muted);padding:10px 0}
@@ -71,10 +77,29 @@ input,textarea{display:block;width:100%;margin-top:6px;font:inherit;font-weight:
 <body>
 <div id="app"><div class="wrap"><p class="loading">Laden…</p></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<footer class="wrap ver"><details><summary id="verTxt"></summary><ul id="verLog"></ul></details></footer>
 <script>
 'use strict';
+/* Versiebeheer: bij elke wijziging APP_VERSION, APP_DATE en CHANGELOG (nieuwste bovenaan) aanpassen. */
+const APP_VERSION = '1.1', APP_DATE = '2 dec 2026';
+const CHANGELOG = [
+  ['1.1', '2 dec 2026', 'Prijs altijd in euro (het eurosymbool wordt automatisch getoond); versie-overzicht onderaan.'],
+  ['1.0', '', 'Eerste versie.']
+];
+/* Bedrag normaliseren naar '24,99' (zonder eurosymbool); leeg als er geen bedrag in staat. */
+function priceNum(v){
+  let a = String(v||'').replace(/[^0-9.,]/g,'');
+  if (!a) return '';
+  if (/,\d{1,2}$/.test(a)) a = a.replace(/\./g,'').replace(',','.');
+  else if (/\.\d{1,2}$/.test(a)) a = a.replace(/,/g,'');
+  else a = a.replace(/[.,]/g,'');
+  const n = parseFloat(a);
+  return isFinite(n) && n > 0 ? n.toFixed(2).replace('.',',') : '';
+}
+function fmtPriceIn(v){ const n = priceNum(v); return n ? '€ ' + n : ''; }
+function fmtPrice(v){ const n = priceNum(v); return n ? '€ ' + n : String(v||''); }
 /* Plak hier het adres van de Apps Script-webapp (eindigt op /exec). */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwifFaZx37QVbdPuUnnPctPjK6mZgbEkcN2FgwlAzVeQtFXS-si-GmViaqH5R0UrSAo/exec';
+const API_URL = 'PLAK_HIER_DE_WEB_APP_URL';
 const SITE_TITLE = 'Verlanglijstjes';
 
 const params = new URLSearchParams(location.search);
@@ -141,13 +166,13 @@ function renderPerson(){
       : `<div class="thumb none" aria-hidden="true">🎁</div>`;
     const title = url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(it.title || host(url))}</a>` : esc(it.title);
     const tools = state.canEdit ? `<div class="tools"><button class="btn small ghost" data-act="edit" data-id="${esc(it.id)}">Aanpassen</button><button class="btn small ghost" data-act="del" data-id="${esc(it.id)}">Verwijderen</button></div>` : '';
-    return `<li class="item">${thumb}<div class="body"><span class="title">${title}</span>${it.price?`<span class="price">${esc(it.price)}</span>`:''}${url?`<span class="host">${esc(host(url))}</span>`:''}${it.note?`<span class="note">${esc(it.note)}</span>`:''}${tools}</div></li>`;
+    return `<li class="item">${thumb}<div class="body"><span class="title">${title}</span>${it.price?`<span class="price">${esc(fmtPrice(it.price))}</span>`:''}${url?`<span class="host">${esc(host(url))}</span>`:''}${it.note?`<span class="note">${esc(it.note)}</span>`:''}${tools}</div></li>`;
   }).join('');
   const form = state.canEdit ? `<section class="panel mine"><h2>Wens toevoegen</h2>
       <p class="muted">Dit is jouw lijstje. Bewaar deze link: wie hem heeft, kan je lijstje aanpassen.</p>
       <label>Link naar het product<input id="fUrl" type="url" inputmode="url" placeholder="https://…"></label>
       <label>Omschrijving of opmerking <span class="muted">(optioneel; verplicht zonder link)</span><input id="fNote" maxlength="500" placeholder="Bv. maat M, kleur blauw"></label>
-      <label>Prijs <span class="muted">(optioneel; wordt bij een link meestal automatisch opgehaald)</span><input id="fPrice" maxlength="30" placeholder="€ 24,99"></label>
+      <label>Prijs <span class="muted">(optioneel; wordt bij een link meestal automatisch opgehaald)</span><span class="eurwrap"><span class="eur">€</span><input id="fPrice" maxlength="12" inputmode="decimal" placeholder="24,99"></span></label>
       <button class="btn primary" data-act="add" ${state.busy?'disabled':''}>${state.busy?'Toevoegen…':'Toevoegen'}</button></section>` : '';
   $('#app').innerHTML = `<div class="wrap"><header><a class="back" href="./">← Alle lijstjes</a><h1>${esc(p.name)}</h1>
       <p class="sub">${state.items.length} ${state.items.length===1?'wens':'wensen'}</p></header>
@@ -157,7 +182,7 @@ function renderPerson(){
 
 const ACTS = {
   async add(){
-    const url = $('#fUrl').value.trim(), note = $('#fNote').value.trim(), price = $('#fPrice').value.trim();
+    const url = $('#fUrl').value.trim(), note = $('#fNote').value.trim(), price = fmtPriceIn($('#fPrice').value);
     if (!url && !note) return toast('Vul een link of omschrijving in.');
     if (url && !/^https?:\/\//i.test(url)) return toast('Een link begint met https://');
     state.busy = true; state.err=''; renderPerson();
@@ -179,14 +204,14 @@ const ACTS = {
     const body = el.closest('.body');
     body.innerHTML = `<label>Titel<input data-f="title" value="${esc(it.title)}" maxlength="200"></label>
       <label>Afbeeldingslink<input data-f="image" type="url" value="${esc(it.image)}" placeholder="https://…/foto.jpg"></label>
-      <label>Prijs<input data-f="price" value="${esc(it.price)}" maxlength="30" placeholder="€ 24,99"></label>
+      <label>Prijs<span class="eurwrap"><span class="eur">€</span><input data-f="price" value="${esc(priceNum(it.price))}" maxlength="12" inputmode="decimal" placeholder="24,99"></span></label>
       <label>Opmerking<input data-f="note" value="${esc(it.note)}" maxlength="500"></label>
       <div class="tools"><button class="btn small" data-act="saveEdit" data-id="${esc(it.id)}">Bewaren</button><button class="btn small ghost" data-act="cancel">Annuleren</button></div>`;
   },
   async saveEdit(el){
     const body = el.closest('.body'); const v = f => body.querySelector('[data-f="'+f+'"]').value.trim();
     el.disabled = true;
-    try{ const r = await api('POST',{action:'update', p:P, k:K, id:el.dataset.id, title:v('title'), image:v('image'), price:v('price'), note:v('note')});
+    try{ const r = await api('POST',{action:'update', p:P, k:K, id:el.dataset.id, title:v('title'), image:v('image'), price:fmtPriceIn(v('price')), note:v('note')});
       state.items = state.items.map(i=>i.id===r.item.id?r.item:i); toast('Bewaard.'); }
     catch(e){ state.err = 'Bewaren mislukt: ' + e.message; }
     renderPerson();
@@ -196,6 +221,9 @@ const ACTS = {
 document.addEventListener('click', e=>{ const el = e.target.closest('[data-act]'); if (el && ACTS[el.dataset.act]) ACTS[el.dataset.act](el); });
 document.addEventListener('keydown', e=>{ if (e.key==='Enter' && (e.target.id==='fUrl'||e.target.id==='fNote'||e.target.id==='fPrice')) { e.preventDefault(); ACTS.add(); } });
 
+document.addEventListener('input', e=>{ const t=e.target; if (t.id==='fPrice' || (t.dataset && t.dataset.f==='price')) t.value = t.value.replace(/[^0-9.,]/g,''); });
+$('#verTxt').textContent = 'Versie ' + APP_VERSION + ' · ' + APP_DATE;
+$('#verLog').innerHTML = CHANGELOG.map(c=>'<li><b>' + esc(c[0]) + '</b>' + (c[1]?' (' + esc(c[1]) + ')':'') + ': ' + esc(c[2]) + '</li>').join('');
 if (API_URL.indexOf('https://') !== 0) $('#app').innerHTML = '<div class="wrap"><p class="error">Vul API_URL in bovenaan index.html.</p></div>';
 else if (P) personPage(); else home();
 </script>
